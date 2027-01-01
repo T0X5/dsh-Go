@@ -815,6 +815,12 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 noteDns(GuestSetup.writeResolvConf(app, installer.rootfs, guestDns), DnsConfigSource.START)
                 val storage = pendingPhoneStorage && PhoneStorage.isGranted(app) && PhoneStorage.binds().isNotEmpty()
                 PhoneStorage.syncShortcut(installer.rootfs, storage)
+                if (!safe) {
+                    val bridge = MagpieBridge.sync(installer.rootfs, File(PhoneStorage.hostRoot()), storage)
+                    if (bridge.changed || bridge.skipped.isNotEmpty()) {
+                        log("[dsh-app] magpie bridge: ${bridge.summary}", "system")
+                    }
+                }
                 // Phone control: bridge up and guest files written before DSH starts; off in safe mode.
                 val phone = PhoneControl.get(app).prepareLaunch(installer.rootfs, safe) { log(it, "system") }
                 RootController.get(app).prepareLaunch(installer.rootfs, safe) { log(it, "system") }
